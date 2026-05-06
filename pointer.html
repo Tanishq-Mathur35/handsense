@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HandSense · Pointer Control</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/pointer.css" />
+</head>
+
+<body class="pointer-page">
+  <nav class="topnav">
+    <div class="brand">
+      <span class="brand-icon">✋</span>
+      <span class="brand-name">HandSense</span>
+    </div>
+    <div class="nav-links">
+      <a href="index.html" class="nav-link">Live Demo</a>
+      <a href="pointer.html" class="nav-link active">Pointer Control</a>
+    </div>
+  </nav>
+
+  <div id="handCursor" class="hand-cursor hidden">
+    <div class="cursor-ring"></div>
+    <div class="cursor-dot"></div>
+    <div class="cursor-label" id="cursorLabel">✋</div>
+  </div>
+
+  <div class="pointer-layout">
+    <aside class="pointer-sidebar">
+      <h2 class="panel-title">Setup</h2>
+
+      <div class="pip-wrapper" id="pipWrapper">
+        <div class="overlay-state" id="pipLoading">
+          <div class="spinner sm"></div>
+          <p>Loading…</p>
+        </div>
+        <div class="overlay-state hidden" id="pipPermission">
+          <div class="perm-icon" style="font-size: 2rem">📷</div>
+          <p>Camera needed</p>
+          <button class="btn-primary sm" id="pipCamBtn">Allow</button>
+        </div>
+        <div class="overlay-state hidden" id="pipError">
+          <div class="perm-icon" style="font-size: 2rem">⚠️</div>
+          <p id="pipErrMsg">Camera error</p>
+          <button class="btn-primary sm" id="pipRetryBtn">Retry</button>
+        </div>
+        <video id="pipVideo" autoplay playsinline muted></video>
+        <canvas id="pipCanvas"></canvas>
+        <div class="border-zone-overlay" id="borderOverlay"></div>
+        <div class="hud hud-tl sm" id="pipFps">-- fps</div>
+      </div>
+
+      <p class="pip-hint">
+        Your index fingertip controls the cursor on the right →
+      </p>
+
+      <div class="panel-divider"></div>
+
+      <div class="control-group">
+        <div class="control-label-row">
+          <span>Border Zone</span>
+          <span class="value-badge" id="borderLabel">10%</span>
+        </div>
+        <input type="range" class="slider" id="borderSlider" min="0" max="30" step="1" value="10" />
+        <p class="control-hint">
+          Dead-zone around the camera edges — increase if cursor drifts.
+        </p>
+      </div>
+
+      <div class="control-group">
+        <div class="control-label-row">
+          <span>Sensitivity</span>
+          <span class="value-badge" id="sensitivityLabel">1.0×</span>
+        </div>
+        <input type="range" class="slider" id="sensitivitySlider" min="0.5" max="3.0" step="0.1" value="1.0" />
+      </div>
+
+      <div class="control-group">
+        <div class="control-label-row">
+          <span>Cursor Smoothing</span>
+          <span class="value-badge" id="pointerSmoothLabel">60%</span>
+        </div>
+        <input type="range" class="slider" id="pointerSmoothSlider" min="0" max="95" step="5" value="60" />
+        <p class="control-hint">Higher = silkier but more lag.</p>
+      </div>
+
+      <div class="control-group">
+        <div class="control-label-row">
+          <span>Pinch to Click</span>
+          <label class="toggle-switch">
+            <input type="checkbox" id="pinchToggle" checked />
+            <span class="toggle-track"><span class="toggle-thumb"></span></span>
+          </label>
+        </div>
+        <p class="control-hint">Pinch thumb + index to simulate a click.</p>
+      </div>
+
+      <div class="control-group">
+        <div class="control-label-row">
+          <span>AI Detection</span>
+          <label class="toggle-switch">
+            <input type="checkbox" id="pipAiToggle" checked />
+            <span class="toggle-track"><span class="toggle-thumb"></span></span>
+          </label>
+        </div>
+      </div>
+
+      <div class="panel-divider"></div>
+
+      <div class="legend">
+        <div class="legend-item">
+          <span class="legi-dot" style="background: #00ffb3"></span> Index tip
+          (pointer)
+        </div>
+        <div class="legend-item">
+          <span class="legi-dot" style="background: #ff6b35"></span> Thumb tip
+        </div>
+        <div class="legend-item">
+          <span class="legi-dot" style="background: rgba(255, 255, 255, 0.3)"></span>
+          Other joints
+        </div>
+      </div>
+    </aside>
+
+    <main class="pointer-arena" id="pointerArena">
+      <div class="arena-header">
+        <h2>Pointer Arena</h2>
+        <p>
+          Move your hand in front of the camera. Your index finger controls
+          the cursor here.
+        </p>
+      </div>
+
+      <div class="targets-grid" id="targetsGrid">
+        <div class="target balloon" data-points="10" style="--hue: 160">
+          🎈 Pop me!
+        </div>
+        <div class="target balloon" data-points="20" style="--hue: 40">
+          🎈 +20
+        </div>
+        <div class="target balloon" data-points="15" style="--hue: 280">
+          🎈 Click!
+        </div>
+        <div class="target balloon" data-points="30" style="--hue: 0">
+          🎈 Rare!
+        </div>
+        <div class="target balloon" data-points="10" style="--hue: 200">
+          🎈 Go!
+        </div>
+        <div class="target balloon" data-points="25" style="--hue: 60">
+          🎈 +25
+        </div>
+      </div>
+
+      <div class="score-board">
+        <div class="score-val" id="scoreVal">0</div>
+        <div class="score-name">Score</div>
+        <button class="btn-ghost" id="resetScore">Reset</button>
+      </div>
+
+      <canvas id="drawCanvas" class="draw-canvas"></canvas>
+
+      <div class="arena-modes">
+        <button class="mode-btn active" id="modeBalloons">
+          🎈 Pop Balloons
+        </button>
+        <button class="mode-btn" id="modeDrawing">✏️ Air Draw</button>
+        <button class="mode-btn" id="modeMirror">🪞 Mirror Mode</button>
+      </div>
+
+      <div class="arena-status">
+        <span id="arenaStatus">Point your index finger at the screen to start!</span>
+        <span class="pinch-indicator hidden" id="pinchIndicator">👌 PINCH!</span>
+      </div>
+    </main>
+  </div>
+
+  <footer class="footer">
+    <a href="index.html">← Back to Live Demo</a>
+    <span>&nbsp;·&nbsp; HandSense Pointer Control</span>
+  </footer>
+
+  <script type="module" src="js/pointer.js"></script>
+</body>
+
+</html>

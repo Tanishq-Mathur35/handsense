@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HandSense · Live Hand Detection</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+
+<body>
+  <nav class="topnav">
+    <div class="brand">
+      <span class="brand-icon">✋</span>
+      <span class="brand-name">HandSense</span>
+    </div>
+    <div class="nav-links">
+      <a href="index.html" class="nav-link active">Live Demo</a>
+      <a href="pointer.html" class="nav-link">Pointer Control</a>
+    </div>
+  </nav>
+
+  <header class="hero">
+    <div class="hero-text">
+      <h1>Hand Detection<br /><em>in Your Browser</em></h1>
+      <p>
+        Real-time AI-powered hand landmark detection using MediaPipe. No
+        installs, no uploads — everything runs on your device.
+      </p>
+    </div>
+    <div class="pill-badges">
+      <span class="badge">21 landmarks</span>
+      <span class="badge">Up to 2 hands</span>
+      <span class="badge">Runs locally</span>
+    </div>
+  </header>
+
+  <main class="main-layout">
+    <section class="camera-section">
+      <div class="camera-wrapper" id="cameraWrapper">
+        <div class="overlay-state" id="loadingState">
+          <div class="spinner"></div>
+          <p>Loading AI model…</p>
+        </div>
+        <div class="overlay-state hidden" id="permissionState">
+          <div class="perm-icon">📷</div>
+          <h3>Camera Access Needed</h3>
+          <p>
+            Allow camera access to begin hand detection. Nothing is recorded
+            or sent anywhere.
+          </p>
+          <button class="btn-primary" id="requestCamBtn">Allow Camera</button>
+        </div>
+        <div class="overlay-state hidden" id="errorState">
+          <div class="perm-icon">⚠️</div>
+          <h3 id="errorTitle">Camera Error</h3>
+          <p id="errorMsg">Could not access your camera.</p>
+          <button class="btn-primary" id="retryBtn">Try Again</button>
+        </div>
+
+        <video id="video" autoplay playsinline muted></video>
+        <canvas id="canvas"></canvas>
+
+        <div class="hud hud-tl" id="fpsDisplay">-- fps</div>
+        <div class="hud hud-tr" id="handCount">0 hands</div>
+        <div class="detection-badge hidden" id="detectionBadge">
+          <span class="dot"></span> AI ON
+        </div>
+      </div>
+
+      <div class="gesture-strip" id="gestureStrip">
+        <div class="gesture-card" id="gc0">
+          <span class="gc-hand">Left</span>
+          <span class="gc-label" id="gl0">—</span>
+        </div>
+        <div class="gesture-card" id="gc1">
+          <span class="gc-hand">Right</span>
+          <span class="gc-label" id="gl1">—</span>
+        </div>
+      </div>
+    </section>
+
+    <aside class="controls-panel">
+      <h2 class="panel-title">Controls</h2>
+
+      <div class="control-group">
+        <div class="control-label-row">
+          <span>AI Detection</span>
+          <label class="toggle-switch">
+            <input type="checkbox" id="aiToggle" checked />
+            <span class="toggle-track">
+              <span class="toggle-thumb"></span>
+            </span>
+          </label>
+        </div>
+        <p class="control-hint">Turn detection on/off. Camera stays on.</p>
+      </div>
+
+      <div class="control-group">
+        <div class="control-label-row">
+          <span>Detection Speed</span>
+          <span class="value-badge" id="intervalLabel">Every frame</span>
+        </div>
+        <input type="range" class="slider" id="intervalSlider" min="0" max="5" step="1" value="0" />
+        <div class="slider-ticks">
+          <span>Max</span><span>Balanced</span><span>Economy</span>
+        </div>
+        <p class="control-hint">
+          Higher = fewer detections per second, lower CPU usage.
+        </p>
+      </div>
+
+      <div class="control-group">
+        <div class="control-label-row">
+          <span>Trail Smoothing</span>
+          <span class="value-badge" id="smoothLabel">50%</span>
+        </div>
+        <input type="range" class="slider" id="smoothSlider" min="0" max="100" step="5" value="50" />
+        <p class="control-hint">
+          Blend previous and current landmarks for smoother visuals.
+        </p>
+      </div>
+
+      <div class="control-group">
+        <div class="control-label-row">
+          <span>Landmark Size</span>
+          <span class="value-badge" id="sizeLabel">6px</span>
+        </div>
+        <input type="range" class="slider" id="sizeSlider" min="2" max="14" step="1" value="6" />
+      </div>
+
+      <div class="control-group">
+        <span class="control-label-row">Color Theme</span>
+        <div class="theme-pills">
+          <button class="theme-pill active" data-theme="neon" style="--c: #00ffb3">
+            Neon
+          </button>
+          <button class="theme-pill" data-theme="fire" style="--c: #ff6b35">
+            Fire
+          </button>
+          <button class="theme-pill" data-theme="ice" style="--c: #4fc3f7">
+            Ice
+          </button>
+          <button class="theme-pill" data-theme="gold" style="--c: #ffd600">
+            Gold
+          </button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <div class="control-label-row">
+          <span>Show Skeleton</span>
+          <label class="toggle-switch">
+            <input type="checkbox" id="skeletonToggle" checked />
+            <span class="toggle-track">
+              <span class="toggle-thumb"></span>
+            </span>
+          </label>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <div class="control-label-row">
+          <span>Show Landmarks</span>
+          <label class="toggle-switch">
+            <input type="checkbox" id="dotsToggle" checked />
+            <span class="toggle-track">
+              <span class="toggle-thumb"></span>
+            </span>
+          </label>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <div class="control-label-row">
+          <span>Mirror Video</span>
+          <label class="toggle-switch">
+            <input type="checkbox" id="mirrorToggle" checked />
+            <span class="toggle-track">
+              <span class="toggle-thumb"></span>
+            </span>
+          </label>
+        </div>
+      </div>
+
+      <div class="panel-divider"></div>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-val" id="statDetections">0</div>
+          <div class="stat-name">Detections</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val" id="statFrames">0</div>
+          <div class="stat-name">Frames</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val" id="statMaxHands">0</div>
+          <div class="stat-name">Max Hands</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-val" id="statUptime">0s</div>
+          <div class="stat-name">Uptime</div>
+        </div>
+      </div>
+
+      <a href="pointer.html" class="btn-secondary full-width" style="margin-top: 1.5rem">
+        Try Pointer Control →
+      </a>
+    </aside>
+  </main>
+
+  <section class="info-section">
+    <div class="info-card">
+      <div class="info-icon">🔒</div>
+      <h3>100% Private</h3>
+      <p>
+        All processing happens locally in your browser. No video, images, or
+        data ever leave your device.
+      </p>
+    </div>
+    <div class="info-card">
+      <div class="info-icon">⚡</div>
+      <h3>Real-Time AI</h3>
+      <p>
+        Powered by MediaPipe Hand Landmarker — 21 keypoints per hand at up to
+        30fps on modern devices.
+      </p>
+    </div>
+    <div class="info-card">
+      <div class="info-icon">📱</div>
+      <h3>Works Everywhere</h3>
+      <p>
+        Desktop & mobile. Chrome, Firefox, Edge, Safari. Uses WebAssembly for
+        near-native performance.
+      </p>
+    </div>
+    <div class="info-card">
+      <div class="info-icon">🎮</div>
+      <h3>Gesture Control</h3>
+      <p>
+        Head over to the Pointer page to use your index finger as a mouse
+        cursor in real time.
+      </p>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <span>HandSense Demo &nbsp;·&nbsp; Built with MediaPipe &amp; ❤️
+      &nbsp;·&nbsp;
+    </span>
+    <a href="pointer.html">Pointer Control →</a>
+  </footer>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+
+</html>
